@@ -289,8 +289,9 @@ footer b{color:var(--plum)}
   <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px;cursor:pointer"><input type="checkbox" data-k="expected" checked style="accent-color:var(--plum);width:17px;height:17px"> I have not graduated yet — add "(Expected)" <span class="ar">متوقع</span></label>
   <div class="msg" id="m-dates"></div>
   <label class="f">Achievements or key courses <span style="font-weight:400;color:var(--muted)">(optional, up to 2)</span></label>
-  <div class="bul"><span>•</span><input type="text" data-k="eb0" placeholder="e.g. Dean's List, Fall 2025"></div>
-  <div class="bul"><span>•</span><input type="text" data-k="eb1" placeholder="e.g. Student Ambassador, HCT open day"></div>
+  <div class="bul"><span>•</span><input type="text" data-k="eb0" placeholder="e.g. Dean's List, Fall 2025"></div><div class="msg" id="m-eb0"></div>
+  <div class="bul"><span>•</span><input type="text" data-k="eb1" placeholder="e.g. Student Ambassador, HCT Open Day 2025"></div><div class="msg" id="m-eb1"></div>
+  <div class="hint">Write the <b>full name</b> of the award or role and <b>when</b> you got it.</div>
   <div class="nav"><button class="btn" data-go="2">← Back</button><button class="btn primary" data-go="4">Next: Skills →</button></div>
 </section>
 
@@ -319,6 +320,7 @@ footer b{color:var(--plum)}
   <p class="lead">Add work, volunteering or work placement if you have it. <b>You will not lose marks if you skip this.</b></p>
   <div id="expList"></div>
   <button class="btn ghost" id="addExp" type="button" style="margin-top:12px;width:100%">+ Add experience</button>
+  <div class="tip"><b>Good bullet = action verb + what you did + a detail or number.</b> e.g. <i>"Helped organise a careers event for 200 students."</i></div>
   <div class="tip"><b>Start each bullet with an action verb</b> <span class="ar">فعل يدل على إنجاز</span>: Helped, Organised, Supported, Prepared, Served, Managed, Created, Assisted, Welcomed, Answered…</div>
   <div class="nav"><button class="btn" data-go="4">← Back</button><button class="btn primary" data-go="6">Next: Check &amp; download →</button></div>
 </section>
@@ -328,6 +330,7 @@ footer b{color:var(--plum)}
   <h2>Check and download <span class="ar">راجع ونزّل</span></h2>
   <p class="lead">This is an estimate of your score for the CV part of the rubric (70%). Your teacher gives the final grade.</p>
   <table class="rub"><thead><tr><th>Rubric criterion</th><th>Weight</th><th>Estimate</th></tr></thead><tbody id="rubBody"></tbody></table>
+  <div id="tipsBox" class="tip" style="display:none;background:var(--plum-soft);border-color:var(--plum-2)"><b>Tips to score higher in the EDGE CV Checker</b> <span class="hint">(not part of your grade estimate)</span><ul id="tipsList" style="margin:6px 0 0;padding-left:20px"></ul></div>
   <h3 style="color:var(--plum);margin:22px 0 4px;font-size:16px">Proofread before you download <span class="ar">راجع وصحّح</span></h3>
   <div class="check-list">
     <label><input type="checkbox" data-k="p1"> <span>I checked the <b>spelling</b> of every word (red lines in the boxes show possible mistakes).</span></label>
@@ -604,6 +607,38 @@ var SOFT=['Teamwork','Communication','Time management','Problem solving','Leader
 var LEVELS=['Native','Fluent','Advanced','Intermediate','Basic'];
 var VERBS=('helped assisted organised organized supported prepared served managed created welcomed answered led planned designed taught trained developed coordinated handled completed delivered built improved arranged collected guided presented sold processed recorded monitored maintained cleaned cared checked updated wrote edited filmed photographed promoted volunteered participated represented achieved won received earned shadowed observed worked provided responded greeted operated measured calculated analysed analyzed researched tutored mentored packed sorted distributed raised').split(' ');
 
+var VERB_EXTRA=['made','ran','gave','took','did','met','spoke','taught','built','sold','won','wrote','led'];
+var BASE={};
+VERBS.concat(VERB_EXTRA).forEach(function(v){var c=[];
+  if(/ied$/.test(v))c.push(v.slice(0,-3)+'y');
+  else if(/ed$/.test(v)){c.push(v.slice(0,-2),v.slice(0,-1));if(v.length>5&&v.charAt(v.length-3)===v.charAt(v.length-4))c.push(v.slice(0,-3))}
+  c.forEach(function(b){if(b.length<2)return;BASE[b]=v;BASE[b+'s']=v;BASE[b.replace(/e$/,'')+'ing']=v;if(/y$/.test(b))BASE[b.slice(0,-1)+'ies']=v})});
+[['lead','led'],['teach','taught'],['build','built'],['sell','sold'],['win','won'],['write','wrote'],['make','made'],['run','ran'],['give','gave'],['take','took'],['do','did'],['meet','met'],['speak','spoke'],['plan','planned'],['help','helped'],['guide','guided'],['organize','organized'],['organise','organised']].forEach(function(p){BASE[p[0]]=p[1];BASE[p[0]+'s']=p[1];BASE[p[0].replace(/e$/,'')+'ing']=p[1]});
+BASE['leading']='led';BASE['planning']='planned';BASE['running']='ran';BASE['writing']='wrote';
+function cap1(w){return w.charAt(0).toUpperCase()+w.slice(1)}
+/* returns null if OK, else {msg, from, to} */
+function bulletIssue(b,now){var first=b.split(/\s+/)[0],w=first.toLowerCase().replace(/[^a-z]/g,'');
+  if(/^(i|my|me|we)$/.test(w))return{msg:'Do not start with "'+first+'". Start with an action verb, e.g. "Helped…"'};
+  if(VERBS.indexOf(w)>=0||VERB_EXTRA.indexOf(w)>=0||/ed$/.test(w))return null;
+  if(BASE[w]){if(now&&!/ing$/.test(w))return null;
+    return{msg:'Use the past tense: change "'+first+'" to "'+cap1(BASE[w])+'".',from:first,to:cap1(BASE[w])}}
+  return{msg:'Start "'+b.slice(0,30)+(b.length>30?'…':'')+'" with an action verb, e.g. Helped, Organised, Prepared.'};}
+function progName(){var q=t(S.qual),m=q.match(/\bin\s+(.+)$/i);return m?m[1]:''}
+function progWords(){return progName().toLowerCase().split(/[^a-z]+/).filter(function(w){return w.length>3&&['and','with','technology','studies','science','applied','management'].indexOf(w)<0}).map(function(w){return w.slice(0,Math.max(5,w.length-3))})}
+function eduIssue(b){if(!b)return null;var wc=b.split(/\s+/).length;
+  if(wc<3)return'Give the full name of the award or role, e.g. "Dean\'s List, Fall 2025".';
+  if(!/(20\d\d|fall|spring|summer|semester)/i.test(b))return'Add when you got it, e.g. "…, Fall 2025".';return null}
+function tipsList(){var T=[];
+  [S.eb0,S.eb1].forEach(function(b){var i=eduIssue(t(b));if(i)T.push('Education achievement "'+esc(t(b))+'": '+esc(i))});
+  S.experience.forEach(function(x,i){x.bullets.forEach(function(b){b=t(b);if(b&&b.split(/\s+/).length<5)T.push('Experience '+(i+1)+': "'+esc(b)+'" is very short. Add what, for whom or how many, e.g. "Helped organise a careers event for 200 students."')})});
+  var allSk=S.technical.concat(S.soft),text=S.experience.map(function(x){return x.bullets.join(' ')}).join(' ').toLowerCase()+' '+(t(S.eb0)+' '+t(S.eb1)).toLowerCase();
+  var shown=allSk.filter(function(k){return text.indexOf(k.toLowerCase().split(' ')[0].slice(0,4))>=0});
+  if(allSk.length&&!shown.length)T.push('Show your skills in action: mention one skill in an experience bullet, e.g. "Used Microsoft Excel to track 50 attendees" or "Worked in a team of 6 volunteers".');
+  var us=(S.profile+' '+text).match(/\b(organiz\w*|color\w*|center\b|behavior\w*|program\b)/gi);
+  var uk=(S.profile+' '+text).match(/\b(organis\w*|colour\w*|centre\b|behaviour\w*|programme\b)/gi);
+  if(us&&uk)T.push('Use one spelling style: you used both '+esc(us[0])+' (US) and '+esc(uk[0])+' (UK).');
+  return T}
+function effName(){return t(S.name)||titleCase((t(S.first)+' '+t(S.last)).trim())}
 var S={sid:'',first:'',last:'',name:'',phone:'',city:'',email:'',linkedin:'',linkTested:false,
   adj:'',prog:'',interest:'',profile:'',profileEdited:false,
   qual:'',campus:'',sMon:'Sep',sYr:'',eMon:'Jun',eYr:'',expected:true,eb0:'',eb1:'',
@@ -622,7 +657,7 @@ document.querySelectorAll('select.yr').forEach(function(sel){var h='<option valu
 $('stepper').innerHTML=STEPS.map(function(s,i){return'<button class="step-pill" data-go="'+i+'"><span class="n"><span>'+(i+1)+'</span></span><span class="t">'+s+'<br><span class="ar" style="margin:0">'+STEP_AR[i]+'</span></span></button>'}).join('');
 
 document.addEventListener('click',function(e){var g=e.target.closest('[data-go]');if(g){if(g.tagName==='A')e.preventDefault();go(+g.getAttribute('data-go'))}});
-function go(i){cur=i;S.step=i;document.querySelectorAll('.panel').forEach(function(p){p.classList.toggle('active',+p.dataset.step===i)});window.scrollTo({top:0,behavior:'smooth'});refresh()}
+function go(i){cur=i;S.step=i;if(i===1&&!t(S.name)&&effName()){S.name=effName();S._autoName=true;var ne=document.getElementById('name');if(ne)ne.value=S.name}document.querySelectorAll('.panel').forEach(function(p){p.classList.toggle('active',+p.dataset.step===i)});window.scrollTo({top:0,behavior:'smooth'});refresh()}
 
 /* bind simple inputs */
 function bindAll(){
@@ -661,7 +696,7 @@ function fileBase(){var id=t(S.sid).toUpperCase()||'H00XXXXXX';var fl=(t(S.first
 function capOK(s){return !s||/^[A-Z0-9]/.test(s)}
 
 function cv(){
-  return {name:t(S.name),city:t(S.city),phone:normPhone(S.phone)||t(S.phone),email:t(S.email),linkedin:linkedinValid()?cleanLink():t(S.linkedin),
+  return {name:effName(),city:t(S.city),phone:normPhone(S.phone)||t(S.phone),email:t(S.email),linkedin:linkedinValid()?cleanLink():t(S.linkedin),
     profile:t(S.profile),
     education:(t(S.qual)||S.campus)?[{qualification:t(S.qual),institution:'Higher Colleges of Technology',campus:t(S.campus),dates:eduDates(),bullets:[S.eb0,S.eb1].map(t).filter(Boolean)}]:[],
     experience:S.experience.map(function(x){return{role:t(x.role),org:t(x.org),city:t(x.city),type:x.type,dates:expDates(x),bullets:x.bullets.map(t).filter(Boolean)}}),
@@ -674,7 +709,7 @@ function setMsg(id,cls,txt){var m=$(id);if(!m)return;m.className='msg'+(cls?' '+
 function checks(){
   var R=[];
   // 1 contact
-  var n=[],sc=100,name=t(S.name);
+  var n=[],sc=100,name=effName();
   if(!name){n.push('Add your full name.');sc=0}
   else{ if(name.split(/\s+/).length<2)n.push('Write your first and last name.');
         if(name!==titleCase(name)&&!/^[A-Z][a-z]+( [A-Z][a-z]+)+$/.test(name))n.push('Check capital letters in your name (use "Fix capitals").'); }
@@ -696,6 +731,7 @@ function checks(){
     if(/\b(I|my|me|I'm)\b/i.test(p))n.push('Remove "I", "my" and "me".');
     if(!/^[A-Z]/.test(p))n.push('Start with a capital letter.');
     if(!/\.$/.test(p))n.push('End with a full stop (.)');
+    var pw=progWords();if(pw.length&&!pw.some(function(w){return p.toLowerCase().indexOf(w)>=0}))n.push('Your profile does not match your programme ('+esc(progName())+'). Use your real programme and an interest linked to it.');
     if(n.length)sc=50;}
   R.push({c:'Short profile',w:10,s:sc,n:n});
   // 4 education
@@ -723,13 +759,12 @@ function checks(){
   n=[];sc=100;var fits=pageFits();
   if(!fits)n.push('Your CV is longer than one page. Make bullets shorter or remove one.');
   var pr=[S.p1,S.p2,S.p3,S.p4].filter(Boolean).length;if(pr<4)n.push('Finish the proofreading checklist ('+pr+'/4).');
-  S.experience.forEach(function(x,i){x.bullets.forEach(function(b){b=t(b);if(!b)return;var w=b.split(/\s+/)[0].toLowerCase().replace(/[^a-z]/g,'');
-    if(/^(i|my|me)$/.test(w))n.push('Experience '+(i+1)+': do not start bullets with "'+esc(b.split(/\s+/)[0])+'".');
-    else if(VERBS.indexOf(w)<0&&!/ed$/.test(w))n.push('Experience '+(i+1)+': start "'+esc(b.slice(0,28))+'…" with an action verb.');
+  S.experience.forEach(function(x,i){x.bullets.forEach(function(b){b=t(b);if(!b)return;var iss=bulletIssue(b,x.now);
+    if(iss)n.push('Experience '+(i+1)+': '+esc(iss.msg));
     if(!capOK(b))n.push('Experience '+(i+1)+': start each bullet with a capital letter.');});
     if((x.role||x.org)&&!x.sYr)n.push('Experience '+(i+1)+': add dates.');
     else if((x.role||x.org)&&!x.now&&!x.eYr)n.push('Experience '+(i+1)+': add an end date or tick "I still do this".');});
-  if(!t(S.name))sc=0;else if(n.length)sc=50;
+  if(!effName())sc=0;else if(n.length)sc=50;
   R.push({c:'Professional formatting and appearance',w:10,s:sc,n:n});
   return R;
 }
@@ -789,12 +824,15 @@ function renderExp(){
     '<div><label class="f">To</label><div class="row"><select data-exp="'+i+'" data-f="eMon"'+(x.now?' disabled':'')+'>'+monOpts(x.eMon)+'</select><select data-exp="'+i+'" data-f="eYr"'+(x.now?' disabled':'')+'>'+yrOpts(x.eYr)+'</select></div>'+
     '<label style="font-size:13px;display:flex;gap:6px;margin-top:4px"><input type="checkbox" data-exp="'+i+'" data-f="now"'+(x.now?' checked':'')+'> I still do this</label></div></div>'+
     '<label class="f">What did you do? (1–3 bullets)</label>'+
-    x.bullets.map(function(b,j){return'<div class="bul"><span>•</span><input type="text" data-exp="'+i+'" data-b="'+j+'" value="'+esc(b)+'" placeholder="'+['Helped organise food packages for families','Welcomed visitors and answered questions','Worked in a team of 6 volunteers'][j]+'" spellcheck="true"></div>'}).join('')+'</div>'}).join('');
+    x.bullets.map(function(b,j){return'<div class="bul"><span>•</span><input type="text" data-exp="'+i+'" data-b="'+j+'" value="'+esc(b)+'" placeholder="'+['Helped organise food packages for families','Welcomed visitors and answered questions','Worked in a team of 6 volunteers'][j]+'" spellcheck="true"></div><div class="msg" id="m-b-'+i+'-'+j+'"></div>'}).join('')+'</div>'}).join('');
 }
 $('expList').addEventListener('input',expEdit);$('expList').addEventListener('change',expEdit);
 function expEdit(e){var el=e.target;if(el.dataset.exp==null)return;var x=S.experience[+el.dataset.exp];
   if(el.dataset.b!=null)x.bullets[+el.dataset.b]=el.value;else if(el.dataset.f==='now'){x.now=el.checked;renderExp()}else x[el.dataset.f]=el.value;refresh()}
 $('expList').addEventListener('click',function(e){var b=e.target.closest('[data-delexp]');if(!b)return;S.experience.splice(+b.dataset.delexp,1);renderExp();refresh()});
+$('expList').addEventListener('click',function(e){var f=e.target.closest('[data-fixb]');if(!f)return;var p=f.dataset.fixb.split('-'),x=S.experience[+p[0]],j=+p[1];
+  var iss=bulletIssue(t(x.bullets[j]),x.now);if(!iss||!iss.to)return;x.bullets[j]=t(x.bullets[j]).replace(iss.from,iss.to);
+  var inp=document.querySelector('[data-exp="'+p[0]+'"][data-b="'+j+'"]');if(inp)inp.value=x.bullets[j];refresh()});
 $('addExp').onclick=function(){if(S.experience.length>=3){toast('3 is enough for a one-page CV');return}S.experience.push({type:'Volunteering',role:'',org:'',city:'',sMon:'Jan',sYr:'',eMon:'Jun',eYr:'',now:false,bullets:['','','']});renderExp();refresh()};
 
 /* ---------- preview ---------- */
@@ -837,6 +875,14 @@ function refresh(){
   // step done marks
   var done=[!!(t(S.first)&&t(S.last)&&/^H00\d{6}$/i.test(t(S.sid))),R[0].s===100&&R[1].s===100,R[2].s===100,R[3].s===100,R[4].s===100,S.experience.length===0||S.experience.every(function(x){return x.role&&x.org&&x.sYr}),total===70];
   document.querySelectorAll('.step-pill').forEach(function(p,i){p.classList.toggle('active',i===cur);p.classList.toggle('done',done[i]&&i!==cur)});
+  S.experience.forEach(function(x,i){x.bullets.forEach(function(bb,j){var el=document.getElementById('m-b-'+i+'-'+j);if(!el)return;bb=t(bb);
+    if(!bb){setMsg('m-b-'+i+'-'+j,'','');return}var iss=bulletIssue(bb,x.now);
+    if(!iss){if(bb.split(/\s+/).length<5)setMsg('m-b-'+i+'-'+j,'warn','✓ Good verb · ⚠ Add more detail: what, for whom or how many?');else setMsg('m-b-'+i+'-'+j,'ok','✓ Good action verb')}
+    else setMsg('m-b-'+i+'-'+j,'warn','⚠ '+esc(iss.msg)+(iss.to?' <button class="btn small" type="button" data-fixb="'+i+'-'+j+'">Fix it</button>':''))})});
+  var TT=tipsList();$('tipsBox').style.display=TT.length?'block':'none';$('tipsList').innerHTML=TT.map(function(x){return'<li>'+x+'</li>'}).join('');
+  ['eb0','eb1'].forEach(function(k){var b=t(S[k]);if(!b){setMsg('m-'+k,'','');return}var i=eduIssue(b);setMsg('m-'+k,i?'warn':'ok',i?'⚠ '+esc(i):'✓ Clear')});
+  if(lastDl==='name'&&effName()){setMsg('m-dl','','');lastDl=''}
+  if(lastDl==='missing'&&!R.slice(0,5).some(function(r){return r.s===0})){setMsg('m-dl','','');lastDl='';dlWarned=false}
   var fb=fileBase();$('fnPreview').textContent=fb+'_CV.docx';$('dlName').textContent='File: '+fb+'_CV.docx';$('fnCheck').textContent=fb+'_Check';$('fnKaw').textContent=fb+'_Kawader';if(document.getElementById('kCount'))kRefresh();
 }
 
@@ -859,12 +905,12 @@ function download(blob,name){
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500)}
 $('btnDocx').onclick=function(){
   var R=checks();var missing=R.slice(0,5).filter(function(r){return r.s===0}).map(function(r){return r.c});
-  if(!t(S.name)){setMsg('m-dl','bad','✕ Add your name first.');go(1);return}
-  if(missing.length&&!dlWarned){dlWarned=true;setMsg('m-dl','warn','⚠ Still missing: '+missing.join(', ')+'. Fix them, or press Download again to get the file anyway.');return}
+  if(!effName()){setMsg('m-dl','bad','✕ Add your full name in step 2 (Contact) first.');lastDl='name';return}
+  if(missing.length&&!dlWarned){dlWarned=true;lastDl='missing';setMsg('m-dl','warn','⚠ Still missing: '+missing.join(', ')+'. Fix them, or press Download again to get the file anyway.');return}
   dlWarned=false;
   var bytes=CVDocx.build(cv());
   download(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}),fileBase()+'_CV.docx');
-  setMsg('m-dl','ok','✓ Downloaded! Now open it in Word, then upload it to the EDGE CV Checker (button below).');
+  lastDl='';setMsg('m-dl','ok','✓ Downloaded! Now open it in Word, then upload it to the EDGE CV Checker (button below).');
   confetti();toast('🎉 Your CV is ready!');
 };
 function save(){var d=JSON.parse(JSON.stringify(S));d._app='edge-cv-builder';d._saved=new Date().toISOString();
@@ -875,7 +921,7 @@ $('fileLoad').onchange=function(){var f=this.files[0];if(!f)return;var r=new Fil
   Object.keys(S).forEach(function(k){if(k in d)S[k]=d[k]});if(!S.kdone)S.kdone=[];bindAll();renderChips();renderLangs();renderExp();renderK();document.body.classList.toggle('no-ar',!S.ar);$('btnAr').classList.toggle('on',S.ar);go(S.step||1);toast('📂 Welcome back!')}
   catch(e){toast('This is not a saved CV Builder file')}};r.readAsText(f);this.value=''};
 
-var dlWarned=false;
+var dlWarned=false,lastDl='';
 var tt;function toast(m){var el=$('toast');el.textContent=m;el.classList.add('show');clearTimeout(tt);tt=setTimeout(function(){el.classList.remove('show')},2600)}
 function confetti(){var c=$('confetti'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;var cols=['#E3A23B','#3B2350','#5A3A78','#2E8B6E','#F0C05A','#EEE7F4'];
   var P=[];for(var i=0;i<160;i++)P.push({x:innerWidth/2+(Math.random()-.5)*200,y:innerHeight*.35,vx:(Math.random()-.5)*14,vy:Math.random()*-13-3,r:Math.random()*6+4,c:cols[i%cols.length],a:Math.random()*6,s:(Math.random()-.5)*.3});
