@@ -277,9 +277,10 @@ footer b{color:var(--plum)}
 <section class="panel" data-step="3">
   <h2>Education <span class="ar">التعليم</span></h2>
   <p class="lead">Add your <b>HCT programme only</b>. Do not add high school.</p>
-  <label class="f" for="qual">Qualification and programme <span class="ar">المؤهل والتخصص</span></label>
-  <input type="text" id="qual" data-k="qual" data-cap="title" list="quals" placeholder="Bachelor of Applied Science in Nursing">
-  <datalist id="quals"><option>Bachelor of Applied Science in </option><option>Bachelor of Business Administration in </option><option>Bachelor of Education in </option><option>Bachelor of Engineering Technology in </option><option>Bachelor of Computer Information Science in </option><option>Bachelor of Communication in </option><option>Higher Diploma in </option><option>Diploma in </option></datalist>
+  <label class="f" for="qualType">Qualification and programme <span class="ar">المؤهل والتخصص</span></label>
+  <div class="row"><div><select id="qualType"><option value="">— choose your qualification —</option><option>Bachelor of Applied Science</option><option>Bachelor of Business Administration</option><option>Bachelor of Education</option><option>Bachelor of Engineering Technology</option><option>Bachelor of Computer Information Science</option><option>Bachelor of Communication</option><option>Higher Diploma</option><option>Diploma</option></select><div class="hint">Qualification <span class="ar">المؤهل</span></div></div><div><div class="inline"><span style="font-weight:600;color:var(--plum)">in</span><input type="text" id="qualProg" data-cap="title" placeholder="e.g. Nursing"></div><div class="hint">Your programme / major <span class="ar">تخصصك</span></div></div></div>
+  <div class="tip" style="margin-top:10px"><b>Examples:</b> Bachelor of Applied Science <b>in Nursing</b> · Bachelor of Business Administration <b>in Accounting</b> · Bachelor of Computer Information Science <b>in Information Technology</b> · Higher Diploma <b>in Mechanical Engineering</b><br>Not sure? Check your HCT student portal or ask your teacher.</div>
+  <div class="hint" id="qualShow"></div>
   <div class="msg" id="m-qual"></div>
   <label class="f" for="campus">College / campus <span class="ar">الكلية / الحرم</span></label>
   <select id="campus" data-k="campus"><option value="">— choose your campus —</option><option>HCT - Abu Dhabi</option><option>HCT - Al Ain</option><option>HCT - Al Dhanna</option><option>HCT - Dubai</option><option>HCT - Fujairah</option><option>HCT - Madinat Zayed</option><option>HCT - Masfout</option><option>HCT - Ras Al-Khaimah</option><option>HCT - Sharjah</option></select>
@@ -797,7 +798,7 @@ function checks(){
   n=[];var q=t(S.qual);
   if(!q&&!S.sYr){sc=0;n.push('Add your HCT programme and dates.')}else{sc=100;
     if(!q)n.push('Add your qualification and programme.');
-    else if(/ in\s*$/.test(q)||q.split(/\s+/).length<3)n.push('Finish your programme name, e.g. "…in Nursing".');
+    else if(!/ in \S/.test(q))n.push(!$('qualType').value?'Choose your qualification.':'Add your programme after "in", e.g. Nursing.');
     else if(!capOK(q))n.push('Start the programme with a capital letter.');
     if(CAMPUSES.indexOf(S.campus)<0)n.push('Choose your campus from the list.');
     if(!S.sYr||!S.eYr)n.push('Add both start and end dates.');
@@ -962,6 +963,14 @@ function refresh(){
 }
 
 /* ---------- actions ---------- */
+/* qualification = type + " in " + programme */
+function splitQual(){var q=t(S.qual),m=q.match(/^(.*?)\s+in\s+(.*)$/i),ty=document.getElementById('qualType');
+  var opts=[].slice.call(ty.options).map(function(o){return o.value});
+  if(m&&opts.indexOf(m[1])>=0){ty.value=m[1];$('qualProg').value=m[2]}else if(opts.indexOf(q)>=0){ty.value=q;$('qualProg').value=''}else{ty.value='';$('qualProg').value=m?m[2]:q}}
+function joinQual(){var ty=$('qualType').value,pr=t($('qualProg').value);S.qual=ty&&pr?ty+' in '+pr:(ty||pr);
+  $('qualShow').innerHTML=S.qual?'On your CV: <b>'+esc(ty||'[qualification]')+' in '+esc(pr||'[your programme]')+'</b>':''}
+$('qualType').addEventListener('change',function(){joinQual();refresh()});
+$('qualProg').addEventListener('input',function(){joinQual();refresh()});
 $('fixName').onclick=function(){S.name=titleCase(S.name);$('name').value=S.name;refresh()};
 $('rebuildProfile').onclick=function(){S.profile=buildProfile();S.profileEdited=false;$('profile').value=S.profile;refresh()};
 $('phone').addEventListener('blur',function(){var n=normPhone(S.phone);if(n){S.phone=n;this.value=n;refresh()}});
@@ -993,7 +1002,7 @@ function save(){var d=JSON.parse(JSON.stringify(S));d._app='edge-cv-builder';d._
 $('btnSave').onclick=save;$('btnSave2').onclick=save;
 $('btnLoad').onclick=function(){$('fileLoad').click()};
 $('fileLoad').onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);if(d._app!=='edge-cv-builder')throw 0;
-  Object.keys(S).forEach(function(k){if(k in d)S[k]=d[k]});if(CAMPUSES.indexOf(S.campus)<0)S.campus='';if(!S.kdone)S.kdone=[];bindAll();renderChips();renderLangs();renderExp();renderK();document.body.classList.toggle('no-ar',!S.ar);$('btnAr').classList.toggle('on',S.ar);go(S.step||1);toast('📂 Welcome back!')}
+  Object.keys(S).forEach(function(k){if(k in d)S[k]=d[k]});if(CAMPUSES.indexOf(S.campus)<0)S.campus='';setTimeout(function(){splitQual();joinQual();refresh()},0);if(!S.kdone)S.kdone=[];bindAll();renderChips();renderLangs();renderExp();renderK();document.body.classList.toggle('no-ar',!S.ar);$('btnAr').classList.toggle('on',S.ar);go(S.step||1);toast('📂 Welcome back!')}
   catch(e){toast('This is not a saved CV Builder file')}};r.readAsText(f);this.value=''};
 
 var dlWarned=false,lastDl='';
@@ -1030,7 +1039,7 @@ $('lightbox').onclick=function(){this.classList.remove('show')};
 document.addEventListener('keydown',function(e){if(e.key==='Escape')$('lightbox').classList.remove('show')});
 
 /* init */
-bindAll();renderChips();renderLangs();renderExp();renderK();go(0);
+bindAll();splitQual();joinQual();renderChips();renderLangs();renderExp();renderK();go(0);
 window.addEventListener('resize',refresh);
 })();
 </script>
